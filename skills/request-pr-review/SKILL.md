@@ -20,7 +20,8 @@ The PR is the record: every answer to a finding goes there.
 - **A blocking finding is an inline review thread.** Reply in the thread. The
   reviewer resolves it, not you.
 - **An approval covers one commit,** the review's `commit_id`. Any later commit
-  needs a new approval, including a merge of the base branch.
+  needs a new approval, except a merge of the base branch that leaves the PR's own
+  changes identical.
 - **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
   `Verdict: changes requested` or `Verdict: user decision needed`. It counts only
   from the GitHub account that both sessions share, because on a public repo anyone
@@ -124,7 +125,8 @@ notification can be missed. Stop when the PR is merged or closed.
 
 The PR can merge when all of these hold:
 
-- the latest verdict is `approved` and covers the current head. Replies in threads
+- the latest verdict is `approved` and covers the current head, or the only commits
+  since are base merges that kept it (see below). Replies in threads
   are also listed as reviews, so read the verdict with this:
 
   ```bash
@@ -159,16 +161,49 @@ CI pass, merge. If they don't say, or a check is failing for a reason outside th
 PR, give the user the PR link and ask.
 
 ```bash
-gh api -X PUT repos/{owner}/{repo}/pulls/PR/merge -f sha=APPROVED_SHA -f merge_method=METHOD
+gh api -X PUT repos/{owner}/{repo}/pulls/PR/merge -f sha=HEAD_SHA -f merge_method=METHOD
 ```
 
 `METHOD` is `squash`, `merge` or `rebase`, whichever the project uses.
 
-Always pass `sha`, so GitHub refuses the merge if the head has moved. Don't turn on
-auto-merge, because it would also merge commits pushed after the approval.
+`HEAD_SHA` is the commit you just checked. Always pass it, so GitHub refuses the
+merge if the head has moved.
 
-If the base branch has moved and the project requires an up-to-date branch, merge
-it in, wait for CI and ask for another look.
+If the latest commit is approved while checks are still running, you can turn on
+auto-merge instead of waiting. It waits only for the required checks and the jobs
+they depend on. In a Claude cloud session:
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/pulls/PR/ccr/auto_merge -f merge_method=METHOD
+gh api -X DELETE repos/{owner}/{repo}/pulls/PR/ccr/auto_merge
+```
+
+If GitHub refuses because the PR can already merge, use the merge command above. In
+a local session, run the first of these to turn it on, which merges at once if the
+PR can already merge, and the second to turn it off:
+
+```bash
+gh pr merge PR --auto --METHOD --match-head-commit HEAD_SHA
+gh pr merge PR --disable-auto
+```
+
+Turn auto-merge off before you push a commit that needs a new approval, because it
+stays on and would merge that commit without one.
+
+If the base branch has moved and the project requires an up-to-date branch, merge it
+in locally. Before you push, compare the PR's own changes at the approved commit and
+at the merge:
+
+```bash
+git fetch origin BASE
+for c in APPROVED_SHA HEAD; do
+  git diff "$(git merge-base origin/BASE $c)" $c | git patch-id --verbatim
+done
+```
+
+If the first hash on each line matches, the approval stands: push, and post both
+lines in a PR comment. CI still has to pass on the new commit. If they differ, for
+example after resolving a conflict in the PR's own lines, ask for another look.
 
 ## When you can't agree
 

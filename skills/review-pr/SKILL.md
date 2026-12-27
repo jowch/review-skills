@@ -21,7 +21,8 @@ The PR is the record: every finding and verdict goes there.
 - **A blocking finding is an inline review thread.** The author replies in it. Only
   you resolve it, once you have confirmed the fix or accepted the rebuttal.
 - **An approval covers one commit,** the review's `commit_id`. Any later commit
-  needs a new approval, including a merge of the base branch.
+  needs a new approval, except a merge of the base branch that leaves the PR's own
+  changes identical.
 - **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
   `Verdict: changes requested` or `Verdict: user decision needed`. Both sessions
   share one GitHub account, and GitHub doesn't let an account approve its own PR, so
@@ -77,18 +78,8 @@ Start when the author says the PR is ready for another look.
 3. Look for bugs the new commits introduce. Post only blocking findings.
 4. Check CI and post a review on the new head.
 
-**If the only new commits merge the base branch,** compare the PR's own diff at the
-approved commit and at the new head:
-
-```bash
-git fetch origin BASE
-for c in APPROVED_SHA NEW_SHA; do
-  git diff "$(git merge-base origin/BASE $c)" $c | git patch-id --verbatim
-done
-```
-
-If the first hash on each line matches, approve the new head once CI allows it.
-If not, review what changed.
+If the only new commits merge the base branch and the author's comment shows that
+the PR's own changes are identical, the approval stands and there is nothing to do.
 
 ## CI
 
@@ -102,15 +93,25 @@ gh api "repos/{owner}/{repo}/commits/SHA/status?per_page=100" \
 No output from either means that nothing has reported yet or the repo has no CI.
 Look for a CI config to tell which.
 
-You can review while CI runs, but approve only when it has finished on the commit
-you are approving and one of these holds:
+You can review while CI runs. Approve when one of these holds on the commit you are
+approving:
 
 - every check passed;
+- none has failed, and GitHub won't merge until the ones still running pass, because
+  each is required or a required check waits for it (`needs` in the workflow). The
+  review names them;
 - the repo has no CI, and the review says so;
-- every failure comes from outside the PR, and the review names each one with the
-  evidence, such as the same failure on the base branch.
+- CI has finished and every failure comes from outside the PR. The review names each
+  one with the evidence, such as the same failure on the base branch.
 
-A failure the PR causes is a blocking finding.
+A failure the PR causes is a blocking finding. List the required checks with:
+
+```bash
+gh api repos/{owner}/{repo}/rules/branches/BASE --jq \
+  '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
+```
+
+This reads rulesets. If it prints nothing, wait for CI to finish.
 
 ## Posting a review
 

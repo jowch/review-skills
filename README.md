@@ -16,7 +16,8 @@ request is the record of the review:
 
 - Marking the PR ready for review starts the loop.
 - Each blocking finding is an inline review thread that only the reviewer resolves.
-- An approval covers one commit. A later commit needs a new approval.
+- An approval covers one commit. A later commit needs a new approval, unless it only
+  merges the base branch and leaves the PR's own changes identical.
 - The author shows evidence that the change works, such as output, plots or
   screenshots, and the reviewer reruns it.
 - Both sides check CI.
