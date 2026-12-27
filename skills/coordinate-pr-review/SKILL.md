@@ -20,8 +20,8 @@ write the code, review it or settle a finding.
 2. The reviewer posts a review. Each blocking finding is an inline thread, and the
    review ends with a verdict: `approved`, `changes requested` or `user decision
    needed`.
-3. The author fixes or rebuts each finding, pushes, and asks for another look. The
-   reviewer resolves the threads it accepts and reviews the new commits. This
+3. The author fixes or rebuts each finding and asks for another look. The reviewer
+   resolves the threads it accepts and reviews any new commits. This
    repeats until a verdict other than `changes requested`.
 4. An approval covers one commit. Any later commit, even a merge of the base
    branch, needs a new one.
@@ -40,7 +40,8 @@ round of that PR.
 Tell the reviewer:
 
 - the PR link, and to follow `review-pr`;
-- what the user asked for, in the user's own words;
+- what the user asked for, in the user's own words (get them from the author if the
+  user asked there);
 - how to reach the author's session, and to message it after each review with the
   verdict and a link;
 - not to subscribe to the PR's notifications, which can go to only one session and
@@ -53,10 +54,15 @@ starts fresh.
 Tell the author how to reach the reviewer, to message it when the PR is ready for
 another look, and to follow `request-pr-review` if it isn't already.
 
-If a session doesn't have the skills installed, give it the link to the file, and
-give both sessions the same version:
-`https://raw.githubusercontent.com/jowch/review-skills/main/skills/review-pr/SKILL.md`,
-or `request-pr-review` in place of `review-pr`.
+If a session doesn't have the skills installed, give it links to the files, at the
+same version for both sessions:
+
+- reviewer: `https://raw.githubusercontent.com/jowch/review-skills/main/skills/review-pr/SKILL.md`
+- author: the same with `request-pr-review` in place of `review-pr`, and
+  `skills/request-pr-review/reference/feedback-triage.md`, which that skill reads
+
+GitHub can serve an old copy of these links for five minutes after a change. Put a
+commit SHA in place of `main` to get an exact version.
 
 ## Keep it moving
 
@@ -68,12 +74,12 @@ commit it covers, and compare their answers.
 | The PR shows | Do this |
 |---|---|
 | A review the author hasn't answered | Message the author with the link |
-| A request for another look, and no review of that commit | Message the reviewer with the link |
+| Ready for review or a request for another look, and no review since | Message the reviewer with the link |
 | An approval of the current commit, but no merge | Ask the author what it is waiting for |
 | Commits after the approval | Ask the author to request another look |
 
-If a session has stopped for good, start a new one with the same brief. It can pick
-up from the PR.
+If a session has stopped for good, start a new one with the same brief, and tell the
+other session how to reach it. It can pick up from the PR.
 
 When several approved PRs share a base branch that must be up to date, have them
 merged one at a time, because each merge puts the others behind.
@@ -87,9 +93,11 @@ Tell the user when:
 - the project leaves merging to the user, and the current commit is approved;
 - the PR has merged, or something outside the loop blocks it.
 
-Leave out the rounds in between.
+Leave out the rounds in between, and any question a session has already asked the
+user.
 
-Pass on what the user says word for word, to whichever session has to act on it. A
-session can't take your message as the user's approval, so never write "approved" or
-"go ahead and merge" as your own words. If the user asks for a change during review,
-send it to the author.
+When the user answers you, attach their message to yours, if your setup can, and send
+it to the session that has to act on it. Say which question it answers, because "lgtm"
+alone doesn't show what was approved. If you can't attach it, ask the user to answer
+in that session. Your own message, even one that quotes the user, is not the user's
+approval. If the user asks for a change during review, send it to the author.

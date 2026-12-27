@@ -60,8 +60,9 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
    In a local session, run `gh pr ready PR`.
 5. Some projects run full CI only on ready PRs. Watch that run and fix what fails
    without waiting for the reviewer to report it.
-6. Get a reviewer session started: ask whoever starts sessions in your setup, or
-   give the user the PR link and say to run `review-pr` on it.
+6. Get a reviewer session started: ask whoever starts sessions in your setup, and
+   pass on what the user asked for in the user's own words. Otherwise give the user
+   the PR link and say to run `review-pr` on it.
 
 ## CI
 
