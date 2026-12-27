@@ -141,9 +141,11 @@ gh api graphql -f id=THREAD_ID -f query='
 
 ## Waiting for the author
 
-Tell the author's session that the review is up if you can message it. Then wait on
-PR notifications if your session has them, and otherwise poll every few minutes for
-new comments and commits. Stop when the PR is merged or closed.
+Tell the author's session that the review is up if you can message it. Leave PR
+notifications to the author: in a Claude cloud session a PR's events go to one
+session only, so subscribing takes them away from the author. Wait for the author's
+message, and check the PR for new comments and commits every so often in case none
+comes. Stop when the PR is merged or closed.
 
 ## When you can't agree
 

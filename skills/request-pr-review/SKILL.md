@@ -99,8 +99,9 @@ it, and answer the rest in a comment.
 ## Waiting for the reviewer
 
 Tell the reviewer's session that the PR is ready for another look if you can
-message it. Then wait on PR notifications if your session has them, and otherwise
-poll every few minutes for new reviews. Stop when the PR is merged or closed.
+message it. Subscribe to PR notifications if your session has them; the reviewer
+leaves them to you. Also check the PR for new reviews every so often, since a
+notification can be missed. Stop when the PR is merged or closed.
 
 ## Merge
 
