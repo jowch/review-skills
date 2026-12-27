@@ -1,15 +1,18 @@
 # review-skills
 
 A paired, multi-round **pull-request review loop** for Claude Code, packaged as
-two skills:
+three skills:
 
 - **`review-pr`**: the *reviewer*. Reviews the PR in full once, then checks only
   the fixes and new commits.
 - **`request-pr-review`**: the *author*. Opens the PR, verifies each finding,
   fixes it or pushes back, and merges if the project allows it.
+- **`coordinate-pr-review`**: the *coordinator*, for setups where one session starts
+  and directs others. Starts the reviewer, connects it to the author, and brings
+  decisions to the user. Optional: you can start both sessions yourself.
 
-The skills run in **separate Claude Code sessions**, and the pull request is the
-record of the review:
+The author and reviewer run in **separate Claude Code sessions**, and the pull
+request is the record of the review:
 
 - Marking the PR ready for review starts the loop.
 - Each blocking finding is an inline review thread that only the reviewer resolves.
@@ -26,12 +29,12 @@ while CI is red or a blocking finding is open.
 
 ## Install
 
-**Prerequisite:** both skills drive an authenticated [GitHub CLI](https://cli.github.com/). Install it and run `gh auth login` before using them.
+**Prerequisite:** the author and reviewer skills drive an authenticated [GitHub CLI](https://cli.github.com/). Install it and run `gh auth login` before using them.
 
 ### With `npx skills`
 
 ```bash
-# Install both skills
+# Install all skills
 npx skills add jowch/review-skills
 
 # Or pick one
@@ -55,8 +58,13 @@ In a second session you start:
 
 > "Review PR #123" — triggers `review-pr`.
 
-Each skill also supports a `--once` mode for a single round. See [`review-pr`](./skills/review-pr/SKILL.md) and
-[`request-pr-review`](./skills/request-pr-review/SKILL.md) for the full protocol.
+In a session that coordinates others:
+
+> "Get PR #123 reviewed" — triggers `coordinate-pr-review`.
+
+The author and reviewer skills also support a `--once` mode for a single round. See [`review-pr`](./skills/review-pr/SKILL.md),
+[`request-pr-review`](./skills/request-pr-review/SKILL.md) and
+[`coordinate-pr-review`](./skills/coordinate-pr-review/SKILL.md) for the full protocol.
 
 ## License
 

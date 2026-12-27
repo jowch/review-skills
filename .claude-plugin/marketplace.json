@@ -8,8 +8,8 @@
     {
       "name": "review-skills",
       "source": "./",
-      "description": "Paired PR-review loop: review-pr (reviewer) and request-pr-review (author).",
-      "version": "2.0.0",
+      "description": "Paired PR-review loop: review-pr (reviewer), request-pr-review (author) and coordinate-pr-review (coordinator).",
+      "version": "2.1.0",
       "author": {
         "name": "Jonathan Chen"
       },
