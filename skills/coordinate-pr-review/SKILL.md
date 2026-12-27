@@ -23,8 +23,8 @@ write the code, review it or settle a finding.
 3. The author fixes or rebuts each finding and asks for another look. The reviewer
    resolves the threads it accepts and reviews any new commits. This
    repeats until a verdict other than `changes requested`.
-4. An approval covers one commit. Any later commit, even a merge of the base
-   branch, needs a new one.
+4. An approval covers one commit. Any later commit needs a new one, except a merge
+   of the base branch that leaves the PR's own changes identical.
 5. The author merges the approved commit if the project's rules allow it, and
    otherwise asks the user.
 
@@ -76,7 +76,7 @@ commit it covers, and compare their answers.
 | A review the author hasn't answered | Message the author with the link |
 | Ready for review or a request for another look, and no review since | Message the reviewer with the link |
 | An approval of the current commit, but no merge | Ask the author what it is waiting for |
-| Commits after the approval | Ask the author to request another look |
+| Commits after the approval, other than such a base merge | Ask the author to request another look |
 
 If a session has stopped for good, start a new one with the same brief, and tell the
 other session how to reach it. It can pick up from the PR.
