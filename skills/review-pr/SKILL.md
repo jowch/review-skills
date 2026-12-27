@@ -2,257 +2,174 @@
 name: review-pr
 description: >
   Use when reviewing a pull request as the reviewer half of a paired, multi-round
-  review loop — either a PR is freshly ready for review, or the PR author has
-  posted a rebuttal that needs re-reviewing. Triggers: "review this PR", "re-review
-  the changes", running a converging review cycle. Pairs with the request-pr-review
-  skill (the author half). Requires an authenticated `gh` CLI.
+  review loop: a PR has been marked ready for review, or its author has answered a
+  review and pushed changes. Triggers: "review this PR", "re-review the changes".
+  Pairs with request-pr-review (the author half). Requires the `gh` CLI.
 ---
 
-# review-pr — reviewer side of the PR review loop
+# review-pr: the reviewer's side
 
-## Overview
+You review a PR that another session wrote. Round 1 is a full review. Later rounds
+check only the earlier findings and the new commits, so a one-line fix doesn't
+reopen style.
 
-This is one half of a paired, multi-round PR review workflow. **This skill is the
-reviewer.** The author runs `request-pr-review` in a separate session. The two
-sessions converge through the PR and never communicate directly.
+The PR is the record: every finding and verdict goes there.
 
-**Core principle:** review early, re-review *narrowly*. Round 1 is a full review;
-later rounds verify prior concerns and suppress new nitpicks — so a one-line fix
-never reaches round 7 on style.
+## How the loop uses GitHub
 
-## How this pairs
+- **Ready for review starts the loop.** Don't review a draft unless asked.
+- **A blocking finding is an inline review thread.** The author replies in it. Only
+  you resolve it, once you have confirmed the fix or accepted the rebuttal.
+- **An approval covers one commit,** the review's `commit_id`. Any later commit
+  needs a new approval, including a merge of the base branch.
+- **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
+  `Verdict: changes requested` or `Verdict: user decision needed`. Both sessions
+  share one GitHub account, and GitHub doesn't let an account approve its own PR, so
+  post every review as `COMMENT`.
 
-| | |
-|---|---|
-| You run this | in a session you trigger when a PR is ready for review |
-| Author runs | `request-pr-review` in the branch-owning session |
-| Channel | the PR only — see Wire protocol |
-| Counterpart skill | `request-pr-review` |
+The commands use `gh api`, which works in local and cloud sessions. `gh` fills in
+`{owner}` and `{repo}` from the checkout; replace the capitalized names.
 
-## Wire protocol
+## Blocking or nit
 
-- You post via `gh pr review <PR> --comment --body "…"` — a `COMMENT` review. A
-  single GitHub account **cannot** `--approve` its own PR, so approval is carried
-  in a marker, not a native review state.
-- Every review you post ends with two markers (the **turn marker** + the **verdict
-  trailer**):
+- **Blocking:** wrong behavior, a security problem, missing tests for new behavior,
+  a false statement in docs, or a broken rule from `AGENTS.md`/`CLAUDE.md`, style
+  rules included (quote the rule). Cite `file:line`.
+- **Nit:** anything else. List nits in the review body, in round 1 only. They never
+  hold up approval.
 
-  ```
-  <!-- review-loop:reviewer round=N -->
-  <!-- review-verdict: {"verdict":"changes-requested","round":N,"blocking":2,"nits":3} -->
-  ```
+## Round 1
 
-  `verdict` is `approved`, `changes-requested`, or `escalated` (you stopped
-  without convergence — see Exit); `blocking`/`nits` are counts.
-- The author posts issue comments tagged
-  `<!-- review-loop:implementer round=N done=true|false -->`.
-- **`approved` is provisional, not terminal.** When you post
-  `"verdict":"approved"` (`blocking` is 0) the author may still act on nits, so
-  you stay armed. **Convergence** = the author posts a turn marker with
-  `done=true`. After your `approved`, an author turn whose `done` is absent or
-  unparseable also counts as `done=true` (the loop terminates rather than
-  hanging). The `done` field is consulted **only after you have approved** —
-  during the `changes-requested` phase you always re-review and ignore it.
+1. Check out the head and note its SHA. That is the commit you review.
 
-### Round numbering
+   ```bash
+   git fetch origin pull/PR/head && git checkout --detach FETCH_HEAD
+   git rev-parse HEAD
+   ```
 
-Each side numbers its own posts from 1. **Your round number = 1 + the count of
-existing `review-loop:reviewer` turn markers on the PR.** Reviewer review 1 is the
-initial review. Thereafter reviewer review *N+1* answers implementer rebuttal *N*.
+2. Dispatch a fresh `general-purpose` subagent over the PR's diff against its base
+   branch. If `.claude/agents/` has reviewer agents that fit the change, dispatch
+   those too. Checks:
+   - logic, security, performance, and tests that fail without the change;
+   - every added line against the `AGENTS.md`/`CLAUDE.md` files from the repo root
+     down to the changed file;
+   - docs and changelog against what the code does;
+   - the claim the PR depends on. Run the changed code the way a user or a
+     downstream package would meet it, on real data if the claim is about data, and
+     look at the output. The author's evidence shows where to start. Rerun it on
+     this commit instead of trusting the description. Missing evidence for a change
+     in behavior is a blocking finding.
+3. Verify each blocking finding yourself, by running the failing case where you can.
+4. Check CI on that commit (see CI), then post the review.
 
-### Blocking vs. nit
+If only the user can settle something, such as a product decision or a check on
+data you can't reach, post it as a blocking thread that says what is needed.
 
-- **Blocking** — correctness, logic error, security, missing tests for new
-  behavior, broken build, violated project convention. A rule written in an
-  `AGENTS.md`/`CLAUDE.md` is a project convention even when it is about style
-  (say, "no comments"): breaking it is blocking, and the finding quotes the
-  rule. Must have a `file:line` citation. Any blocking finding →
-  `changes-requested`.
-- **Nit** — style, naming or polish that no written rule covers. Never blocks
-  convergence.
+## Later rounds
 
-## Setup
+Start when the author says the PR is ready for another look.
 
-The reviewer session needs the PR's code locally (re-reviews read files in
-context, not just diff hunks):
+1. Check out the new head. Read the author's replies
+   (`gh api "repos/{owner}/{repo}/pulls/PR/comments?per_page=100"`) and the new
+   commits in full file context, not only the hunks.
+2. For each open thread, rerun the case that failed or weigh the rebuttal, then
+   resolve the thread or reply with what is still wrong.
+3. Look for bugs the new commits introduce. Post only blocking findings.
+4. Check CI and post a review on the new head.
 
-```bash
-gh pr checkout <PR>          # creates/updates the local PR branch
-git rev-parse HEAD           # record this SHA as the round-1 baseline
-```
-
-## The loop
-
-### On entry (every invocation)
-
-1. Resolve the PR number (skill arg, else `gh pr list` and ask).
-2. **Idempotency guard:** count existing turn markers — reviewer `R`,
-   implementer `I`. (This guards a re-invocation in a fresh session; a running
-   loop re-enters via the Monitor, not here.)
-   - Latest reviewer review is `escalated` → stop.
-   - Latest reviewer review is `approved` → find the most recent implementer
-     turn (by position in the comment list) posted after it: `done=true` (or
-     absent/unparseable) → converged, stop; `done=false` → a post-approval
-     re-review is pending, proceed; no such turn yet → arm a new Monitor (the
-     prior session's is gone; it uses the bounded post-approval wait) and wait.
-   - Otherwise, if `R > I` you have already reviewed the latest changes — stop.
-
-### Round 1 — full review
-
-3. `gh pr checkout <PR>`; record the baseline SHA.
-4. Dispatch a **fresh `general-purpose` reviewer subagent** over the diff
-   (`gh pr diff <PR>`). Instruct it to:
-   - read every `AGENTS.md`/`CLAUDE.md` from the repo root down to each changed
-     file's directory, and check every added line against their rules, the
-     style rules included (a banned kind of comment, naming, formatting);
-   - if `.claude/agents/` contains project reviewer agents (name/description
-     mentions code review), dispatch those **as well** and fold in their findings;
-   - cover correctness/logic, security, tests, performance, docs, convention
-     adherence;
-   - cite `file:line` for **every** blocking finding (no citation → it is a nit,
-     not blocking);
-   - if the diff is very large, prioritize core logic over generated/vendored files.
-5. Post a `COMMENT` review using the body template below. `changes-requested` if
-   `blocking > 0`, else `approved`. Re-record `git rev-parse HEAD` as the new
-   baseline.
-6. If `--once`: stop. Otherwise arm the Monitor — **once**. Round 1 cannot
-   converge: the author has not responded yet, so even an `approved` round 1
-   stays armed and waits for the author's `done` signal.
-
-### Rounds 2+ — scoped re-review
-
-The Monitor runs for the whole loop and emits one line per new author turn
-(carrying that turn's `done` flag) — and, after you have approved, a
-`post-approval wait elapsed` line if the author goes quiet. Do not re-arm it. On
-each notification, finish any in-progress round first, then branch.
-
-**If your last verdict was `approved`,** act on the Monitor line:
-- `done=true` (or absent/unparseable) → **converged.** Go to Exit.
-- `post-approval wait elapsed` → the author never responded within the wait
-  window; go to Exit and treat the PR as converged.
-- `done=false` → the author pushed post-approval changes; run the re-review
-  (steps 1–3 below) **unless** you have already run 3 post-approval re-review
-  rounds since your most recent `approved` — in that case skip it and go to
-  Exit (see the post-approval round cap). Nits are suppressed after round 1,
-  so a post-approval re-review can only re-approve or surface a regression —
-  it never requests new nit work.
-
-**If your last verdict was `changes-requested`,** always run the re-review; the
-`done` flag is not consulted in that phase.
-
-1. `gh pr checkout <PR>` again to pull the author's new commits.
-2. Dispatch a fresh `general-purpose` subagent given {your prior reviews, the
-   author's rebuttal, the incremental diff `git diff <baseline>..HEAD`, and the
-   files it touches}. Instruct it to:
-   - review in **full file context** — read surrounding code, not just hunks;
-   - **verify each prior blocking concern** is actually resolved;
-   - **re-scan the new commits for regressions** — a fix can introduce a new bug;
-   - report **blocking findings only** — new nitpicks are suppressed after round 1;
-   - **not re-litigate** points the author rebutted soundly that you accepted.
-3. Post the new review; re-record the baseline SHA. If the new verdict is
-   `approved`, stay armed and wait for the author's next turn (their `done`
-   signal).
-
-### Exit
-
-Stop when **any** of:
-- the author posts a turn marker with `done=true` (or, after your `approved`, a
-  turn marker whose `done` is absent/unparseable) — **convergence**;
-- after your `approved`, the Monitor reports `post-approval wait elapsed` — the
-  author did not respond within the wait window; treat the PR as converged;
-- the **post-approval round cap** — after your `approved`, you have run **3**
-  post-approval re-review rounds and a 4th `done=false` turn arrives → treat
-  the PR as converged rather than chasing further voluntary polish;
-- you have posted **5** `changes-requested` reviews without resolution —
-  `approved` reviews do not count toward this ceiling;
-- a blocking finding stays contested for 2 rounds (author rebuts, you re-assert) —
-  a stalemate, not progress.
-
-On **convergence** (the done signal, the post-approval timeout, or the post-approval round cap), `TaskStop` the Monitor and
-print a round-by-round summary. Do **not** post a closing review — the author's
-`done=true` comment, or its absence, is the closing state on the PR. (A
-post-approval re-review that surfaces a regression is *not* an exit — it posts
-`changes-requested` and the loop continues; the post-approval round counter
-stops applying until your next `approved`. Your count of post-approval rounds
-resets on each new `approved`.)
-
-On a non-converged exit (the 5-review cap or a stalemate), post a final review
-whose verdict trailer is `"verdict":"escalated"`, listing what remains — this
-signals the author's loop to stop too, so it does not wait forever on a reviewer
-that has already left. Then `TaskStop` the Monitor and print a round-by-round
-summary.
-
-## Review body template
-
-```
-## Review — round N
-
-<one-paragraph summary>
-
-### Blocking
-1. `path/file.ext:LINE` — <issue and why it blocks>
-
-### Nits
-- `path/file.ext:LINE` — <optional improvement>
-
-### Resolved since last round
-- <prior concern> — confirmed fixed
-
-<!-- review-loop:reviewer round=N -->
-<!-- review-verdict: {"verdict":"changes-requested","round":N,"blocking":1,"nits":1} -->
-```
-
-Omit empty sections. Round 1 has no "Resolved" section.
-
-## Monitor
-
-Arm this **once** as a persistent Monitor (`persistent: true`). It tracks state
-in its own loop and survives every round — do not re-arm it. Capture the returned
-task id for `TaskStop` at exit.
+**If the only new commits merge the base branch,** compare the PR's own diff at the
+approved commit and at the new head:
 
 ```bash
-PR=<number>; seen=0; idle=0; WAIT=40   # WAIT × 30s ≈ 20 min post-approval grace
-while true; do
-  body=$(gh pr view "$PR" --json comments --jq '.comments[].body' 2>/dev/null || true)
-  m=$(echo "$body" | grep -oP 'review-loop:implementer round=[0-9]+( done=(true|false))?' \
-      | sort -t= -k2 -n | tail -1 || true)
-  r=$(echo "$m" | grep -oP 'round=\K[0-9]+' || true)
-  if [ -n "$r" ] && [ "$r" -gt "$seen" ]; then
-    d=$(echo "$m" | grep -oP 'done=\K(true|false)' || true)
-    echo "implementer round $r done=${d:-true}"; seen="$r"; idle=0
-  else
-    v=$(gh pr view "$PR" --json reviews --jq '.reviews[].body' 2>/dev/null \
-        | grep -oP 'review-verdict: \K\{[^}]*\}' | tail -1 || true)
-    if echo "$v" | grep -q '"verdict":"approved"'; then
-      idle=$((idle + 1))
-      if [ "$idle" -ge "$WAIT" ]; then echo "post-approval wait elapsed"; break; fi
-    else
-      idle=0
-    fi
-  fi
-  sleep 30
+git fetch origin BASE
+for c in APPROVED_SHA NEW_SHA; do
+  git diff "$(git merge-base origin/BASE $c)" $c | git patch-id --verbatim
 done
 ```
 
-Each emitted line is your cue to act: `done=false` → run the next re-review
-round; `done=true` → converge (see Exit); `post-approval wait elapsed` →
-converge (the author went quiet after approval). A `post-approval wait elapsed`
-line that arrives while a re-review is already in progress is spurious — finish
-that round and ignore the stale timeout. An absent `done` defaults to `true`.
-The `idle` counter only advances while your latest verdict is `approved`, so
-the pre-approval (`changes-requested`) wait stays unbounded.
+If the first hash on each line matches, approve the new head once CI allows it.
+If not, review what changed.
 
-## --once mode
+## CI
 
-`review-pr <PR> --once` — do Round 1 only, post the review, do not arm the Monitor.
+```bash
+gh api "repos/{owner}/{repo}/commits/SHA/check-runs?per_page=100" \
+  --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
+gh api "repos/{owner}/{repo}/commits/SHA/status?per_page=100" \
+  --jq '.statuses[] | [.context, .state] | @tsv'
+```
 
-## Anti-patterns
+No output from either means that nothing has reported yet or the repo has no CI.
+Look for a CI config to tell which.
 
-- **Approving to end the loop.** Both sessions are the same model; the reviewer is
-  tempted to converge prematurely. `approved` requires `blocking: 0` from an actual
-  count, not a vibe.
-- **Disarming on your own `approved`.** Approval is provisional — the author may
-  still push nit fixes. Stay armed until the author posts `done=true`.
-- **New nitpicks in round ≥2.** Severity-gate: a nit must never block convergence.
-- **Reopening settled points** the author already rebutted and you accepted.
-- **Reviewing only the diff hunks** on re-review — read the surrounding code.
+You can review while CI runs, but approve only when it has finished on the commit
+you are approving and one of these holds:
+
+- every check passed;
+- the repo has no CI, and the review says so;
+- every failure comes from outside the PR, and the review names each one with the
+  evidence, such as the same failure on the base branch.
+
+A failure the PR causes is a blocking finding.
+
+## Posting a review
+
+Write the review to a file and post it. Leave `comments` empty when nothing blocks.
+In the body, show what you ran and what it printed, and say what you only read.
+"Verified" without the output is a summary, not evidence.
+
+```json
+{
+  "commit_id": "SHA",
+  "event": "COMMENT",
+  "body": "What you ran, its output, and what you only read.\n\nNits:\n- `path:line`: ...\n\nVerdict: changes requested",
+  "comments": [
+    {"path": "src/file.jl", "line": 42, "side": "RIGHT", "body": "What breaks, when, and the output that shows it."}
+  ]
+}
+```
+
+```bash
+gh api repos/{owner}/{repo}/pulls/PR/reviews --input review.json
+```
+
+GitHub accepts an inline comment only on a line in the diff. For a problem
+elsewhere, comment on the changed line that causes it and cite the real location.
+
+List threads and resolve one. In a Claude cloud session:
+
+```bash
+gh api repos/{owner}/{repo}/pulls/PR/ccr/review_threads
+gh api -X POST repos/{owner}/{repo}/pulls/PR/ccr/comments/COMMENT_ID/resolve
+```
+
+In a local session:
+
+```bash
+gh api graphql -F owner='{owner}' -F repo='{repo}' -F pr=PR -f query='
+  query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){
+    pullRequest(number:$pr){reviewThreads(first:100){nodes{
+      id isResolved path comments(first:1){nodes{databaseId body}}}}}}}'
+gh api graphql -f id=THREAD_ID -f query='
+  mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
+```
+
+## Waiting for the author
+
+Tell the author's session that the review is up if you can message it. Leave PR
+notifications to the author: in a Claude cloud session a PR's events go to one
+session only, so subscribing takes them away from the author. Wait for the author's
+message, and check the PR for new comments and commits every so often in case none
+comes. Stop when the PR is merged or closed.
+
+## When you can't agree
+
+If the author has rebutted a finding twice and you still think it blocks, or you
+would be requesting changes a sixth time, stop. Leave the thread open and post a
+review that gives both positions, says what the user must decide and ends with
+`Verdict: user decision needed`. Tell the user too. Start again when the author
+says the user has decided.
+
+## `--once`
+
+Do one round, post the review and stop.
