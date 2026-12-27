@@ -57,6 +57,9 @@ gh api "repos/{owner}/{repo}/commits/SHA/check-runs?per_page=100" \
   --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
 ```
 
+No output means no checks have started. If the repo has no CI, say so in place of a
+result.
+
 Before you ask for another look, make CI green on the new head. If a check fails
 for a reason outside the PR, say so in your comment and name the issue that tracks
 it.

@@ -92,6 +92,9 @@ gh api "repos/{owner}/{repo}/commits/SHA/check-runs?per_page=100" \
   --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
 ```
 
+No output means no checks have started. If the repo has no CI, say so in place of a
+result.
+
 You can review while CI runs, but approve only when it is green on the commit you
 are approving. If a check fails because of the PR, it is a blocking finding. If it
 fails for another reason, say why in the review and name the issue that tracks it.
