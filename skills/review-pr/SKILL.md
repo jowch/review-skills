@@ -102,15 +102,22 @@ gh api "repos/{owner}/{repo}/commits/SHA/status?per_page=100" \
 No output from either means that nothing has reported yet or the repo has no CI.
 Look for a CI config to tell which.
 
-You can review while CI runs, but approve only when it has finished on the commit
-you are approving and one of these holds:
+You can review while CI runs. Approve when one of these holds on the commit you are
+approving:
 
 - every check passed;
+- none has failed, and GitHub requires the ones still running, so it won't merge
+  until they pass. The review names them;
 - the repo has no CI, and the review says so;
 - every failure comes from outside the PR, and the review names each one with the
   evidence, such as the same failure on the base branch.
 
-A failure the PR causes is a blocking finding.
+A failure the PR causes is a blocking finding. List the required checks with:
+
+```bash
+gh api repos/{owner}/{repo}/rules/branches/BASE --jq \
+  '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
+```
 
 ## Posting a review
 

@@ -163,8 +163,23 @@ gh api -X PUT repos/{owner}/{repo}/pulls/PR/merge -f sha=APPROVED_SHA -f merge_m
 
 `METHOD` is `squash`, `merge` or `rebase`, whichever the project uses.
 
-Always pass `sha`, so GitHub refuses the merge if the head has moved. Don't turn on
-auto-merge, because it would also merge commits pushed after the approval.
+Always pass `sha`, so GitHub refuses the merge if the head has moved.
+
+If the latest commit is approved and only required checks are still running, you can
+turn on auto-merge instead of waiting. It doesn't wait for checks that aren't
+required. In a Claude cloud session:
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/pulls/PR/ccr/auto_merge -f merge_method=METHOD
+gh api -X DELETE repos/{owner}/{repo}/pulls/PR/ccr/auto_merge
+```
+
+In a local session, run `gh pr merge PR --auto --METHOD` and
+`gh pr merge PR --disable-auto`. GitHub refuses auto-merge on a PR that can already
+merge, so merge that one directly.
+
+Turn auto-merge off before you push anything else, because it stays on and would
+merge the new commit without a review.
 
 If the base branch has moved and the project requires an up-to-date branch, merge
 it in, wait for CI and ask for another look.
