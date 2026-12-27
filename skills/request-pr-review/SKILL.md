@@ -39,6 +39,10 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
    after it, a plot or screenshot, or numbers from real data. "Tests pass" is a
    summary, and CI already says it. If you can't attach an image, give the command
    that makes it and say what it shows. Say what you didn't run.
+
+   A PR that changes no behavior, such as docs or a refactor, needs only a line on
+   how you know that. Keep secrets, private paths and unpublished data out of the
+   PR: describe the result and where the user can find the output.
 3. Open a draft, unless the branch already has a PR:
 
    ```bash
