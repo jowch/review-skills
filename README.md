@@ -3,15 +3,24 @@
 A paired, multi-round **pull-request review loop** for Claude Code, packaged as
 two skills:
 
-- **`review-pr`** — the *reviewer*. Reviews a PR in full on round 1, then
-  re-reviews narrowly on later rounds, converging on an explicit verdict.
-- **`request-pr-review`** — the *author*. Opens the PR, triages reviewer
-  feedback with technical rigor, pushes back where the reviewer is wrong, and
-  responds round by round until the review converges.
+- **`review-pr`**: the *reviewer*. Reviews the PR in full once, then checks only
+  the fixes and new commits.
+- **`request-pr-review`**: the *author*. Opens the PR, verifies each finding,
+  fixes it or pushes back, and merges if the project allows it.
 
-The two skills run in **separate Claude Code sessions** and communicate only
-through the pull request itself. Both require an authenticated [`gh`
-CLI](https://cli.github.com/).
+The skills run in **separate Claude Code sessions**, and the pull request is the
+record of the review:
+
+- Marking the PR ready for review starts the loop.
+- Each blocking finding is an inline review thread that only the reviewer resolves.
+- An approval covers one commit. A later commit needs a new approval.
+- Both sides check that CI is green.
+
+## Recommended GitHub settings
+
+In a ruleset for the default branch, turn on **Require status checks to pass** and
+**Require conversation resolution before merging**. GitHub then refuses to merge
+while CI is red or a blocking finding is open.
 
 ## Install
 
@@ -44,8 +53,7 @@ In a second session you start:
 
 > "Review PR #123" — triggers `review-pr`.
 
-Each skill also supports a `--once` mode for a single round without the
-monitoring loop. See [`review-pr`](./skills/review-pr/SKILL.md) and
+Each skill also supports a `--once` mode for a single round. See [`review-pr`](./skills/review-pr/SKILL.md) and
 [`request-pr-review`](./skills/request-pr-review/SKILL.md) for the full protocol.
 
 ## License
