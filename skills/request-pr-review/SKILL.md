@@ -32,14 +32,21 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
 ## Open the PR
 
 1. Run the project's checks locally and push the branch.
-2. Open a draft, unless the branch already has a PR:
+2. Write the PR body: the claim the PR makes, and the evidence for it. Run the
+   changed code the way a user would, with the project's verification skill if it has
+   one, and look at the output yourself. Then show the command, the commit and the
+   part of the output that matters: a bug reproduced before the change and gone
+   after it, a plot or screenshot, or numbers from real data. "Tests pass" is a
+   summary, and CI already says it. If you can't attach an image, give the command
+   that makes it and say what it shows. Say what you didn't run.
+3. Open a draft, unless the branch already has a PR:
 
    ```bash
    gh api repos/{owner}/{repo}/pulls -f title='TITLE' -f head='BRANCH' \
      -f base='BASE' -F body=@body.md -F draft=true
    ```
 
-3. Fix any CI failure on the draft, then mark the PR ready. In a Claude cloud
+4. Fix any CI failure on the draft, then mark the PR ready. In a Claude cloud
    session:
 
    ```bash
@@ -47,9 +54,9 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
    ```
 
    In a local session, run `gh pr ready PR`.
-4. Some projects run full CI only on ready PRs. Watch that run and fix what fails
+5. Some projects run full CI only on ready PRs. Watch that run and fix what fails
    without waiting for the reviewer to report it.
-5. Get a reviewer session started: ask whoever starts sessions in your setup, or
+6. Get a reviewer session started: ask whoever starts sessions in your setup, or
    give the user the PR link and say to run `review-pr` on it.
 
 ## CI
@@ -83,7 +90,8 @@ same failure on the base branch.
 4. Reread your own fix as a reviewer would, and run the project's checks. Fixes
    are a common source of new blocking findings.
 5. Commit with a subject that says what changed, push, and wait for CI.
-6. Reply in each thread with what changed and the commit, or why you disagree:
+6. Reply in each thread with the commit and the failing case rerun on it, or with
+   why you disagree and the evidence for that:
 
    ```bash
    gh api repos/{owner}/{repo}/pulls/PR/comments/COMMENT_ID/replies -F body=@reply.md

@@ -54,9 +54,12 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
    - every added line against the `AGENTS.md`/`CLAUDE.md` files from the repo root
      down to the changed file;
    - docs and changelog against what the code does;
-   - the claim the PR depends on. Test it the way a user or a downstream package
-     would meet it, on real data if the claim is about data.
-3. Verify each blocking finding against the code yourself before posting it.
+   - the claim the PR depends on. Run the changed code the way a user or a
+     downstream package would meet it, on real data if the claim is about data, and
+     look at the output. The author's evidence shows where to start. Rerun it on
+     this commit instead of trusting the description. Missing evidence for a change
+     in behavior is a blocking finding.
+3. Verify each blocking finding yourself, by running the failing case where you can.
 4. Check CI on that commit (see CI), then post the review.
 
 If only the user can settle something, such as a product decision or a check on
@@ -69,8 +72,8 @@ Start when the author says the PR is ready for another look.
 1. Check out the new head. Read the author's replies
    (`gh api "repos/{owner}/{repo}/pulls/PR/comments?per_page=100"`) and the new
    commits in full file context, not only the hunks.
-2. For each open thread, confirm the fix or weigh the rebuttal, then resolve the
-   thread or reply with what is still wrong.
+2. For each open thread, rerun the case that failed or weigh the rebuttal, then
+   resolve the thread or reply with what is still wrong.
 3. Look for bugs the new commits introduce. Post only blocking findings.
 4. Check CI and post a review on the new head.
 
@@ -112,14 +115,16 @@ A failure the PR causes is a blocking finding.
 ## Posting a review
 
 Write the review to a file and post it. Leave `comments` empty when nothing blocks.
+In the body, show what you ran and what it printed, and say what you only read.
+"Verified" without the output is a summary, not evidence.
 
 ```json
 {
   "commit_id": "SHA",
   "event": "COMMENT",
-  "body": "What you checked and what you found.\n\nNits:\n- `path:line`: ...\n\nVerdict: changes requested",
+  "body": "What you ran, its output, and what you only read.\n\nNits:\n- `path:line`: ...\n\nVerdict: changes requested",
   "comments": [
-    {"path": "src/file.jl", "line": 42, "side": "RIGHT", "body": "What breaks, and when."}
+    {"path": "src/file.jl", "line": 42, "side": "RIGHT", "body": "What breaks, when, and the output that shows it."}
   ]
 }
 ```

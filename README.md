@@ -14,7 +14,9 @@ record of the review:
 - Marking the PR ready for review starts the loop.
 - Each blocking finding is an inline review thread that only the reviewer resolves.
 - An approval covers one commit. A later commit needs a new approval.
-- Both sides check that CI is green.
+- The author shows evidence that the change works, such as output, plots or
+  screenshots, and the reviewer reruns it.
+- Both sides check CI.
 
 ## Recommended GitHub settings
 
