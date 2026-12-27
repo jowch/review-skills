@@ -21,8 +21,10 @@ The PR is the record: every answer to a finding goes there.
   reviewer resolves it, not you.
 - **An approval covers one commit,** the review's `commit_id`. Any later commit
   needs a new approval, including a merge of the base branch.
-- **The verdict is the last line of the review body:** `Verdict: approved` or
-  `Verdict: changes requested`.
+- **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
+  `Verdict: changes requested` or `Verdict: user decision needed`. It counts only
+  from the GitHub account that both sessions share, because on a public repo anyone
+  can post a review.
 
 The commands use `gh api`, which works in local and cloud sessions. `gh` fills in
 `{owner}` and `{repo}` from the checkout; replace the capitalized names.
@@ -55,14 +57,16 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
 ```bash
 gh api "repos/{owner}/{repo}/commits/SHA/check-runs?per_page=100" \
   --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
+gh api "repos/{owner}/{repo}/commits/SHA/status?per_page=100" \
+  --jq '.statuses[] | [.context, .state] | @tsv'
 ```
 
-No output means no checks have started. If the repo has no CI, say so in place of a
-result.
+No output from either means that nothing has reported yet or the repo has no CI.
+Look for a CI config to tell which.
 
 Before you ask for another look, make CI green on the new head. If a check fails
-for a reason outside the PR, say so in your comment and name the issue that tracks
-it.
+for a reason outside the PR, say so in your comment with the evidence, such as the
+same failure on the base branch.
 
 ## Answer a review
 
@@ -107,17 +111,45 @@ notification can be missed. Stop when the PR is merged or closed.
 
 The PR can merge when all of these hold:
 
-- the latest review says `Verdict: approved` and its `commit_id` is the current
-  head;
-- no review thread is open;
-- CI is green on that commit.
+- the latest verdict is `approved` and covers the current head. Replies in threads
+  are also listed as reviews, so read the verdict with this:
+
+  ```bash
+  me=$(gh api repos/{owner}/{repo}/pulls/PR --jq .user.login)
+  gh api "repos/{owner}/{repo}/pulls/PR/reviews?per_page=100" \
+    --jq ".[] | select(.user.login == \"$me\") | .commit_id as \$c
+      | .body | scan(\"(?m)^Verdict: .*\") | [\$c, .] | @tsv" | tail -1
+  ```
+
+- no review thread is open. In a Claude cloud session:
+
+  ```bash
+  gh api repos/{owner}/{repo}/pulls/PR/ccr/review_threads \
+    --jq '.[] | select(.resolved | not)'
+  ```
+
+  In a local session:
+
+  ```bash
+  gh api graphql -F owner='{owner}' -F repo='{repo}' -F pr=PR -f query='
+    query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){
+      pullRequest(number:$pr){reviewThreads(first:100){nodes{isResolved path line}}}}}' \
+    --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
+  ```
+
+- CI passed on that commit, or the repo has no CI.
+
+Lists return the oldest first, 100 to a page. If you get 100, read `&page=2` too.
 
 Who merges is the project's rule. If its instructions let you merge once review and
-CI pass, merge. If they don't say, give the user the PR link and ask.
+CI pass, merge. If they don't say, or a check is failing for a reason outside the
+PR, give the user the PR link and ask.
 
 ```bash
-gh api -X PUT repos/{owner}/{repo}/pulls/PR/merge -f sha=APPROVED_SHA -f merge_method=squash
+gh api -X PUT repos/{owner}/{repo}/pulls/PR/merge -f sha=APPROVED_SHA -f merge_method=METHOD
 ```
+
+`METHOD` is `squash`, `merge` or `rebase`, whichever the project uses.
 
 Always pass `sha`, so GitHub refuses the merge if the head has moved. Don't turn on
 auto-merge, because it would also merge commits pushed after the approval.
@@ -127,9 +159,9 @@ it in, wait for CI and ask for another look.
 
 ## When you can't agree
 
-If you have rebutted a finding twice and the reviewer still blocks on it, or you
-have answered five requests for changes, stop and ask the user to decide, giving
-both positions.
+The reviewer ends the loop with `Verdict: user decision needed`. Stop pushing and
+ask the user to decide, giving both positions. Then carry out the decision, record
+it in the thread and ask for another look.
 
 ## `--once`
 

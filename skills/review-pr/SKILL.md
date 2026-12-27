@@ -22,9 +22,10 @@ The PR is the record: every finding and verdict goes there.
   you resolve it, once you have confirmed the fix or accepted the rebuttal.
 - **An approval covers one commit,** the review's `commit_id`. Any later commit
   needs a new approval, including a merge of the base branch.
-- **The verdict is the last line of the review body:** `Verdict: approved` or
-  `Verdict: changes requested`. Both sessions share one GitHub account, and GitHub
-  doesn't let an account approve its own PR, so post every review as `COMMENT`.
+- **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
+  `Verdict: changes requested` or `Verdict: user decision needed`. Both sessions
+  share one GitHub account, and GitHub doesn't let an account approve its own PR, so
+  post every review as `COMMENT`.
 
 The commands use `gh api`, which works in local and cloud sessions. `gh` fills in
 `{owner}` and `{repo}` from the checkout; replace the capitalized names.
@@ -65,8 +66,9 @@ data you can't reach, post it as a blocking thread that says what is needed.
 
 Start when the author says the PR is ready for another look.
 
-1. Check out the new head. Read the author's replies and the new commits in full
-   file context, not only the hunks.
+1. Check out the new head. Read the author's replies
+   (`gh api "repos/{owner}/{repo}/pulls/PR/comments?per_page=100"`) and the new
+   commits in full file context, not only the hunks.
 2. For each open thread, confirm the fix or weigh the rebuttal, then resolve the
    thread or reply with what is still wrong.
 3. Look for bugs the new commits introduce. Post only blocking findings.
@@ -82,22 +84,30 @@ for c in APPROVED_SHA NEW_SHA; do
 done
 ```
 
-If the first hash on each line matches, approve the new head once CI is green. If
-not, review what changed.
+If the first hash on each line matches, approve the new head once CI allows it.
+If not, review what changed.
 
 ## CI
 
 ```bash
 gh api "repos/{owner}/{repo}/commits/SHA/check-runs?per_page=100" \
   --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
+gh api "repos/{owner}/{repo}/commits/SHA/status?per_page=100" \
+  --jq '.statuses[] | [.context, .state] | @tsv'
 ```
 
-No output means no checks have started. If the repo has no CI, say so in place of a
-result.
+No output from either means that nothing has reported yet or the repo has no CI.
+Look for a CI config to tell which.
 
-You can review while CI runs, but approve only when it is green on the commit you
-are approving. If a check fails because of the PR, it is a blocking finding. If it
-fails for another reason, say why in the review and name the issue that tracks it.
+You can review while CI runs, but approve only when it has finished on the commit
+you are approving and one of these holds:
+
+- every check passed;
+- the repo has no CI, and the review says so;
+- every failure comes from outside the PR, and the review names each one with the
+  evidence, such as the same failure on the base branch.
+
+A failure the PR causes is a blocking finding.
 
 ## Posting a review
 
@@ -150,8 +160,10 @@ comes. Stop when the PR is merged or closed.
 ## When you can't agree
 
 If the author has rebutted a finding twice and you still think it blocks, or you
-have requested changes five times, stop. Leave the thread open and ask the user to
-decide, giving both positions.
+would be requesting changes a sixth time, stop. Leave the thread open and post a
+review that gives both positions, says what the user must decide and ends with
+`Verdict: user decision needed`. Tell the user too. Start again when the author
+says the user has decided.
 
 ## `--once`
 
