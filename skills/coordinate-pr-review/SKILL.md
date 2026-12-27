@@ -61,8 +61,9 @@ or `request-pr-review` in place of `review-pr`.
 ## Keep it moving
 
 The two sessions message each other directly, so don't relay between them. Check on
-the PR when you expected news and none came. Go by what the PR shows, not by what a
-session says about it:
+the PR when you expected news and none came. Go by what the PR shows. If you can't
+read it, ask both sessions for the current head commit, the latest verdict and the
+commit it covers, and compare their answers.
 
 | The PR shows | Do this |
 |---|---|

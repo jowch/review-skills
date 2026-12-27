@@ -48,6 +48,14 @@ npx skills add jowch/review-skills --skill review-pr
 /plugin install review-skills@review-skills
 ```
 
+### In a Claude project
+
+A project's coordinator may not have the plugin installed. Add this line to the
+project instructions, which every session in the project reads:
+
+> For PR review, the coordinator follows
+> https://raw.githubusercontent.com/jowch/review-skills/main/skills/coordinate-pr-review/SKILL.md
+
 ## Usage
 
 In the session that owns the branch:
