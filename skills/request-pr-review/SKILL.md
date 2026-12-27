@@ -169,18 +169,23 @@ gh api -X PUT repos/{owner}/{repo}/pulls/PR/merge -f sha=HEAD_SHA -f merge_metho
 `HEAD_SHA` is the commit you just checked. Always pass it, so GitHub refuses the
 merge if the head has moved.
 
-If the latest commit is approved and only required checks are still running, you can
-turn on auto-merge instead of waiting. It doesn't wait for checks that aren't
-required. In a Claude cloud session:
+If the latest commit is approved while checks are still running, you can turn on
+auto-merge instead of waiting. It waits only for the required checks and the jobs
+they depend on. In a Claude cloud session:
 
 ```bash
 gh api -X PUT repos/{owner}/{repo}/pulls/PR/ccr/auto_merge -f merge_method=METHOD
 gh api -X DELETE repos/{owner}/{repo}/pulls/PR/ccr/auto_merge
 ```
 
-In a local session, run `gh pr merge PR --auto --METHOD` and
-`gh pr merge PR --disable-auto`. GitHub refuses auto-merge on a PR that can already
-merge, so merge that one directly.
+If GitHub refuses because the PR can already merge, use the merge command above. In
+a local session, run the first of these to turn it on, which merges at once if the
+PR can already merge, and the second to turn it off:
+
+```bash
+gh pr merge PR --auto --METHOD --match-head-commit HEAD_SHA
+gh pr merge PR --disable-auto
+```
 
 Turn auto-merge off before you push a commit that needs a new approval, because it
 stays on and would merge that commit without one.

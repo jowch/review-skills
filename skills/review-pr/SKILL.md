@@ -97,11 +97,12 @@ You can review while CI runs. Approve when one of these holds on the commit you 
 approving:
 
 - every check passed;
-- none has failed, and GitHub requires the ones still running, so it won't merge
-  until they pass. The review names them;
+- none has failed, and GitHub won't merge until the ones still running pass, because
+  each is required or a required check waits for it (`needs` in the workflow). The
+  review names them;
 - the repo has no CI, and the review says so;
-- every failure comes from outside the PR, and the review names each one with the
-  evidence, such as the same failure on the base branch.
+- CI has finished and every failure comes from outside the PR. The review names each
+  one with the evidence, such as the same failure on the base branch.
 
 A failure the PR causes is a blocking finding. List the required checks with:
 
@@ -109,6 +110,8 @@ A failure the PR causes is a blocking finding. List the required checks with:
 gh api repos/{owner}/{repo}/rules/branches/BASE --jq \
   '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
 ```
+
+This reads rulesets. If it prints nothing, wait for CI to finish.
 
 ## Posting a review
 

@@ -75,7 +75,7 @@ commit it covers, and compare their answers.
 |---|---|
 | A review the author hasn't answered | Message the author with the link |
 | Ready for review or a request for another look, and no review since | Message the reviewer with the link |
-| An approval of the current commit, but no merge | Ask the author what it is waiting for |
+| An approval that still stands, but no merge | Ask the author what it is waiting for |
 | Commits after the approval, other than such a base merge | Ask the author to request another look |
 
 If a session has stopped for good, start a new one with the same brief, and tell the
