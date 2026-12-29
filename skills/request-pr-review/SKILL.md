@@ -51,9 +51,9 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
      -f base='BASE' -F body=@body.md -F draft=true
    ```
 
-4. Fix any CI failure on the draft. If a commit since your evidence changed the
-   behavior it shows, rerun that part and update the PR body. Then mark the PR ready.
-   In a Claude cloud session:
+4. Fix any CI failure on the draft. If a commit since your evidence changed code it
+   ran, rerun that part and update the PR body. Then mark the PR ready. In a Claude
+   cloud session:
 
    ```bash
    gh api -X POST repos/{owner}/{repo}/pulls/PR/ccr/ready_for_review
