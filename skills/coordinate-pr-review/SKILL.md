@@ -18,7 +18,7 @@ write the code, review it or settle a finding.
 1. The author opens a draft PR, with evidence that the change works, and marks it
    ready for review. That starts the loop.
 2. The reviewer posts a review. Each blocking finding is an inline thread, and the
-   review ends with a verdict: `approved`, `changes requested` or `user decision
+   review starts with a verdict: `approved`, `changes requested` or `user decision
    needed`.
 3. The author fixes or rebuts each finding and asks for another look. The reviewer
    resolves the threads it accepts and reviews any new commits. This

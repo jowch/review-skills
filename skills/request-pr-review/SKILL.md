@@ -22,7 +22,7 @@ The PR is the record: every answer to a finding goes there.
 - **An approval covers one commit,** the review's `commit_id`. Any later commit
   needs a new approval, except a merge of the base branch that leaves the PR's own
   changes identical.
-- **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
+- **The verdict is the first line of the review:** `Verdict: approved`,
   `Verdict: changes requested` or `Verdict: user decision needed`. It counts only
   from the GitHub account that both sessions share, because on a public repo anyone
   can post a review.
@@ -97,15 +97,15 @@ same failure on the base branch.
 4. Reread your own fix as a reviewer would, and run the project's checks. Fixes
    are a common source of new blocking findings.
 5. Commit with a subject that says what changed, push, and wait for CI.
-6. Reply in each thread with the commit and the failing case rerun on it, or with
-   why you disagree and the evidence for that:
+6. Reply in each thread in a line or two: the commit and what the failing case now
+   prints, or why you disagree and the evidence for that:
 
    ```bash
    gh api repos/{owner}/{repo}/pulls/PR/comments/COMMENT_ID/replies -F body=@reply.md
    ```
 
-7. Post one PR comment that names the new head, answers the nits and asks for
-   another look:
+7. Post one PR comment that asks for another look at the new head. Add only what the
+   threads don't say, such as why you left a nit:
 
    ```bash
    gh api repos/{owner}/{repo}/issues/PR/comments -F body=@comment.md
