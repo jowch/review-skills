@@ -134,7 +134,7 @@ The PR can merge when all of these hold:
   me=$(gh api repos/{owner}/{repo}/pulls/PR --jq .user.login)
   gh api "repos/{owner}/{repo}/pulls/PR/reviews?per_page=100" \
     --jq ".[] | select(.user.login == \"$me\") | .commit_id as \$c
-      | .body | scan(\"(?m)^Verdict: .*\") | [\$c, .] | @tsv" | tail -1
+      | .body | first(scan(\"(?m)^Verdict: .*\")) | [\$c, .] | @tsv" | tail -1
   ```
 
 - no review thread is open. In a Claude cloud session:
