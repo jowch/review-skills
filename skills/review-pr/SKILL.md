@@ -23,7 +23,7 @@ The PR is the record: every finding and verdict goes there.
 - **An approval covers one commit,** the review's `commit_id`. Any later commit
   needs a new approval, except a merge of the base branch that leaves the PR's own
   changes identical.
-- **The verdict is a line of its own at the end of the review:** `Verdict: approved`,
+- **The verdict is the first line of the review:** `Verdict: approved`,
   `Verdict: changes requested` or `Verdict: user decision needed`. Both sessions
   share one GitHub account, and GitHub doesn't let an account approve its own PR, so
   post every review as `COMMENT`.
@@ -116,14 +116,18 @@ This reads rulesets. If it prints nothing, wait for CI to finish.
 ## Posting a review
 
 Write the review to a file and post it. Leave `comments` empty when nothing blocks.
-In the body, show what you ran and what it printed, and say what you only read.
-"Verified" without the output is a summary, not evidence.
+
+Keep the body to what the reader can't see elsewhere on the PR: the few runs your
+verdict rests on, each with the output that settles it, and what you didn't run that
+the claim depends on. "Verified" without the output is a summary, not evidence.
+Leave out CI checks that pass, what the threads already say, and the author's
+results when yours match, beyond saying that they do.
 
 ```json
 {
   "commit_id": "SHA",
   "event": "COMMENT",
-  "body": "What you ran, its output, and what you only read.\n\nNits:\n- `path:line`: ...\n\nVerdict: changes requested",
+  "body": "Verdict: changes requested\n\n**Checked:** what you ran and the output that settles it.\n\n**Not checked:** what you only read.\n\nNits:\n- `path:line`: ...",
   "comments": [
     {"path": "src/file.jl", "line": 42, "side": "RIGHT", "body": "What breaks, when, and the output that shows it."}
   ]
@@ -167,8 +171,8 @@ comes. Stop when the PR is merged or closed.
 
 If the author has rebutted a finding twice and you still think it blocks, or you
 would be requesting changes a sixth time, stop. Leave the thread open and post a
-review that gives both positions, says what the user must decide and ends with
-`Verdict: user decision needed`. Tell the user too. Start again when the author
+review that starts with `Verdict: user decision needed`, says what the user must
+decide and gives both positions. Tell the user too. Start again when the author
 says the user has decided.
 
 ## `--once`
