@@ -57,9 +57,10 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
    - docs and changelog against what the code does;
    - the claim the PR depends on. Run the changed code the way a user or a
      downstream package would meet it, on real data if the claim is about data, and
-     look at the output. The author's evidence shows where to start. Rerun it on
-     this commit instead of trusting the description. Missing evidence for a change
-     in behavior is a blocking finding.
+     look at the output. Rerun the author's evidence on this commit instead of
+     trusting the description. Start with the claims that have no evidence beside
+     them, then try cases the author didn't. Missing evidence for a change in
+     behavior is a blocking finding.
 3. Verify each blocking finding yourself, by running the failing case where you can.
 4. Check CI on that commit (see CI), then post the review.
 

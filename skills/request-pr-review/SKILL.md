@@ -33,13 +33,26 @@ The commands use `gh api`, which works in local and cloud sessions. `gh` fills i
 ## Open the PR
 
 1. Run the project's checks locally and push the branch.
-2. Write the PR body: the claim the PR makes, and the evidence for it. Run the
-   changed code the way a user would, with the project's verification skill if it has
-   one, and look at the output yourself. Then show the command, the commit and the
-   part of the output that matters: a bug reproduced before the change and gone
-   after it, a plot or screenshot, or numbers from real data. "Tests pass" is a
-   summary, and CI already says it. If you can't attach an image, give the command
-   that makes it and say what it shows. Say what you didn't run.
+2. Run the changed code the way a user would, with the project's verification skill
+   if it has one, and look at the output yourself. Then write the PR body, with each
+   claim next to its evidence:
+
+   ```markdown
+   What changes for the user, and why.
+
+   **Evidence**
+   - A claim this PR makes: what you ran, on which commit, and the output that
+     settles it.
+   - A rule a test protects: what you broke, and the test that then failed.
+
+   **Not checked:** what you didn't run or try.
+   ```
+
+   If a claim has nothing beside it, check it or move it to "Not checked". Good
+   evidence is a bug reproduced before the change and gone after it, a plot or
+   screenshot, or numbers from real data. "Tests pass" is a summary, and CI already
+   says it. If you can't attach an image, give the command that makes it and say what
+   it shows. Leave out what the diff already shows.
 
    A PR that changes no behavior, such as docs or a refactor, needs only a line on
    how you know that. Keep secrets, private paths and unpublished data out of the
