@@ -1,7 +1,7 @@
 {
   "name": "review-skills",
   "description": "Paired PR-review loop: review-pr (reviewer), request-pr-review (author) and coordinate-pr-review (coordinator). The author and reviewer run in separate sessions and converge through the PR.",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "author": {
     "name": "Jonathan Chen"
   },
