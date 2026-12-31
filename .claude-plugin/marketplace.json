@@ -3,19 +3,16 @@
   "owner": {
     "name": "Jonathan Chen"
   },
-  "description": "A paired, multi-round pull-request review loop for Claude Code.",
+  "description": "Moved to jowch/skills. This entry installs the plugin from there.",
   "plugins": [
     {
       "name": "review-skills",
-      "source": "./",
-      "description": "Paired PR-review loop: review-pr (reviewer), request-pr-review (author) and coordinate-pr-review (coordinator).",
-      "version": "2.3.0",
-      "author": {
-        "name": "Jonathan Chen"
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/jowch/skills.git",
+        "path": "plugins/review-skills"
       },
-      "license": "MIT",
-      "homepage": "https://github.com/jowch/review-skills",
-      "repository": "https://github.com/jowch/review-skills"
+      "description": "Paired PR-review loop: review-pr (reviewer), request-pr-review (author) and coordinate-pr-review (coordinator)."
     }
   ]
 }
